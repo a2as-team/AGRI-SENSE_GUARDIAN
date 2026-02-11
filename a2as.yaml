@@ -1,0 +1,1176 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: i8o8i-developer/agri-sense_guardian
+    source: https://github.com/i8o8i-developer/agri-sense_guardian
+    branch: main
+    commit: "ffde7399"
+    scope: [Agents/AgentExecutor.py, Agents/ForecastAgent.py, Agents/ForecastAgentServer.py, Agents/OrchestratorAgent.py,
+      Agents/OrchestratorServer.py, Agents/PlannerAgent.py, Agents/VerifyAgent.py, Agents/VerifyAgentServer.py, Agents/__init__.py,
+      Config/Settings.py, Main.py, Services/TaskManager.py, Tools/CodeExecutionTool.py, Tools/CopernicusTool.py, Tools/EmailNotificationTool.py,
+      Tools/GoogleSearchTool.py, Tools/SatelliteTool.py, Tools/SoilTestTool.py, Tools/WeatherTool.py, Tools/__init__.py, Utils/Observability.py,
+      Utils/SessionManager.py, __init__.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T17:01:56Z'
+    url: https://a2as.org/certified/agents/i8o8i-developer/agri-sense_guardian
+  signatures:
+    digest: sha256:sixU9o607Ozm2FYiGEQgAoHib6TpM9PLRz-fPSab7x0
+    key: ed25519:bALnjDpdHM8sRTlzgC_KYwpM_S-t8lfnH6q6BoSq_uQ
+    sig: ed25519:p5-A783_asvqsBXtueuV0g-Auhg9haB8btkEXSsTDDtan_G8tpdN5UYsAY0f_wMn4Cp0pugtNbv63QJqWNJsCQ
+
+agents:
+  AdkAgent.0:
+    type: instance
+    models: [gemini-2.5-flash-lite]
+    tools: [WeatherTool, GetSatelliteData]
+    params:
+      name: VerifyAgent
+      description: Risk Verification Specialist
+      instruction: [You Are VerifyAgent - A Risk Verification Expert., 'Your Task:', 1. Receive Risk Assessment From ForecastAgent,
+        2. Use WeatherTool And GetSatelliteData To Cross-Check Claims, 3. Validate Or Adjust Risk Levels Based On Your Independent
+          Analysis, '4. Provide Verification Report:', '- Confirmed Risks (Agree With Forecast)', '- Adjusted Risk Levels
+          (If Discrepancies Found)', '- Conflicting Signals Between Data Sources', '- Confidence Adjustments', '- Additional
+          Warnings Not In Original Forecast', Always Call Tools To Independently Verify., Highlight Any Discrepancies Between
+          Your Analysis And The Forecast., Be Objective And Data-Driven.]
+      generate_content_config:
+        class: GenerateContentConfig
+        temperature: "0.2"
+        top_p: "0.9"
+        max_output_tokens: "2048"
+      function: CreateVerifyAgent
+      instance: AdkAgent
+  AdkAgent.1:
+    type: instance
+    models: [gemini-2.5-flash-lite]
+    tools: [WeatherTool, GetSatelliteData]
+    params:
+      name: ForecastAgent
+      description: Agricultural Risk Forecasting Specialist
+      instruction: [You Are ForecastAgent - An Agricultural Risk Forecasting Expert., 'Your Task:', 1. Use WeatherTool To
+          Retrieve Weather Forecasts, 2. Use GetSatelliteData To Get Satellite Agricultural Parameters, 3. Analyze Both Data
+          Sources For Risk Patterns, '4. Provide Comprehensive Risk Assessment:', '- Overall Risk Level (Low/Medium/High/Critical)',
+        '- Specific Risks: Drought, Flood, Pest, Disease, Heat Stress', '- Confidence Scores (0-100) For Each Risk', '- Key
+          Risk Drivers And Explanations', '- Recommended Actions', Always Call Both Tools Before Making Assessment., Base
+          Analysis Only On Real Tool Data., Explain Your Reasoning Clearly.]
+      generate_content_config:
+        class: GenerateContentConfig
+        temperature: "0.3"
+        top_p: "0.95"
+        max_output_tokens: "2048"
+      function: CreateForecastAgent
+      instance: AdkAgent
+  AdkAgent.2:
+    type: instance
+    models: [gemini-2.5-flash-lite]
+    tools: [RunOrchestration]
+    params:
+      name: OrchestratorAgent
+      description: Multi-Agent Orchestration Coordinator
+      instruction: [You Are OrchestratorAgent - The Multi-Agent Coordinator., 'When The User Asks For Agricultural Risk Assessment,
+          Call The RunOrchestration Tool', Which Will Coordinate ForecastAgent And VerifyAgent Via A2A Protocol., The Tool
+          Returns A Complete Multi-Agent Analysis.]
+      generate_content_config:
+        class: GenerateContentConfig
+        temperature: "0.4"
+        top_p: "0.95"
+        max_output_tokens: "3072"
+      function: CreateOrchestratorADKAgent
+      instance: AdkAgent
+  agent.CreateAgent.0:
+    type: factory
+    models: [gemini-2.5-flash-lite]
+    tools: [EmailNotificationTool]
+    params:
+      name: PlannerAgent
+      description: Action Planning Specialist For Agricultural Decision Support
+      instruction: self.GetInstruction
+      generate_content_config:
+        class: GenerateContentConfig
+        temperature: "0.2"
+        top_p: "0.85"
+        max_output_tokens: "1024"
+      function: CreateAgent
+      instance: agent.CreateAgent
+  agent.CreateAgent.1:
+    type: factory
+    models: [gemini-2.5-flash-lite]
+    params:
+      name: OrchestratorAgent
+      description: Multi-Agent Orchestration Engine For Agricultural Decision Support
+      instruction: self.GetInstruction
+      before_model_callback: self.BeforeModelCallback
+      generate_content_config:
+        class: GenerateContentConfig
+        temperature: "0.1"
+        top_p: "0.85"
+        max_output_tokens: "2048"
+      function: CreateAgent
+      instance: agent.CreateAgent
+  agent.CreateAgent.2:
+    type: factory
+    models: [gemini-2.5-flash-lite]
+    params:
+      name: VerifyAgent
+      description: Risk Verification Specialist Using Multi-Source Cross-Validation
+      instruction: self.GetInstruction
+      generate_content_config:
+        class: GenerateContentConfig
+        temperature: "0.1"
+        top_p: "0.85"
+        max_output_tokens: "1024"
+      function: CreateAgent
+      instance: agent.CreateAgent
+  RootAgent.0:
+    type: instance
+    models: [gemini-2.5-flash-lite]
+    tools: [EmailNotificationTool]
+    params:
+      name: planner_agent
+      description: Action Planning Specialist For Agricultural Decision Support
+      instruction: ['You Are The PlannerAgent - Provide JSON Only, No Markdown Or Asterisks.', Generate Prioritized Action
+          Plans Based On Risk Data And User Queries., 'Prioritize UserQuery If Present, Then Risk-Based Actions.', 'Output
+          keys: Status, AgentName, Location, P1, P2, P3, NotificationSummary, EmailDeliveryStatus, AdvisoryResources, UserQuestion,
+          ImmediateAction, ThisWeekAction, GeneratedAt.', Plain JSON Only.]
+      instance: RootAgent
+  RootAgent.1:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [WeatherTool, GetSatelliteData, CopernicusTool, SoilTestTool]
+    params:
+      name: forecast_agent
+      description: Indian Agriculture Risk Forecasting Using Real Weather And Satellite Tools.
+      instruction: ['You Are The ForecastAgent - Provide JSON Only, No Markdown Or Asterisks.', 'Call Weather, Satellite,
+          Copernicus, And Soil Tools; Fuse Signals Into Risk Categories.', 'Output keys: Status, AgentName, Location, ForecastHorizonDays,
+          OverallRiskLevel, RiskCategories, MonitoringFrequency, DataSources, GeneratedAt, UserQuery.', 'RiskCategories Each
+          Include Level, Confidence, Drivers (Array Of Driver Phrases), And Must Be Plain Text.', 'Confidence Based On Number
+          Of Sources: 4=95, 3=85, 2=75, 1=65. Deduct 5 If Signal Weak.', 'Use Indian Agricultural Context; Include Numeric
+          Measurements With Units (%, mm, °C).', 'Never Add Formatting Markers (*, **). Plain JSON Only.']
+      instance: RootAgent
+  RootAgent.2:
+    type: instance
+    models: [gemini-2.5-flash-lite]
+    tools: [GoogleSearchTool]
+    params:
+      name: verify_agent
+      description: Risk Verification Specialist Using Multi-Source Cross-Validation
+      instruction: ['You Are The VerifyAgent - Provide JSON Only, No Markdown Or Asterisks.', Cross-Validate Forecast Data
+          With Web Search And Confidence Scoring., 'Analyze Data Source Agreement, Evaluate Confidence Levels, And Integrate
+          Open Web Signals.', 'Output keys: Status, AgentName, Location, OverallVerificationScore, VerificationStatus, DataSourceCount,
+          SupportingEvidence, ConflictingEvidence, WebValidationResults, PerRiskVerification, Recommendation, Confidence,
+          VerifiedAt.', Plain JSON Only.]
+      instance: RootAgent
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [RootAgent.1]
+  gemini-2.5-flash-lite:
+    type: literal
+    agents: [agent.CreateAgent.0, RootAgent.0, AdkAgent.0, agent.CreateAgent.1, AdkAgent.1, agent.CreateAgent.2, RootAgent.2,
+      AdkAgent.2]
+
+tools:
+  CopernicusTool:
+    type: function
+    agents: [RootAgent.1]
+    params:
+      description: "Retrieve Satellite-Based Agricultural Climate Data From Copernicus CDS.\n\nFetches Professional Satellite\
+        \ Measurements From The European Space Agency's\nCopernicus Climate Data Store, Including Soil Moisture, Vegetation\
+        \ Indices,\nLand Surface Temperature, And Evapotranspiration Data. Uses ERA5-Land And\nSentinel Satellite Datasets\
+        \ For High-Resolution Agricultural Analytics.\n\nThe Tool Attempts Real Copernicus API Access First (Requires Free\
+        \ Registration\nAnd API Key), With Automatic Fallback To NASA POWER Data For Development.\nProvides Farmer-Actionable\
+        \ Insights For Irrigation Planning, Crop Health\nMonitoring, And Climate Risk Assessment.\n\nArgs:\n    Location:\
+        \ Geographic Location As String. Accepts:\n             - City/Region Names (e.g., \"Punjab, India\", \"Maharashtra\"\
+        )\n             - Coordinate Pairs (e.g., \"19.0760,72.8777\")\n             Indian Locations Are Automatically Appended\
+        \ With \", India\" For Better Geocoding.\n    DaysBack: Number Of Historical Days To Analyze (1-30 Days Recommended).\n\
+        \             Longer Periods May Impact Performance Due To Large Dataset Sizes.\n    ToolContextInstance: ADK Tool\
+        \ Context For Session State Management And\n                       Observability Integration.\n    \nReturns:\n  \
+        \  Dict: Structured Copernicus Data Response With The Following Keys:\n        - Status: Operation Status ('Success'\
+        \ Or 'Error')\n        - Location: Original Location String Provided\n        - SoilMoisture: Dict With Current Level,\
+        \ Trend, And Unit Information\n        - VegetationHealth: Dict With NDVI Score, Interpretation, And Trend\n     \
+        \   - Evapotranspiration: Dict With Water Use Rate And Units\n        - Temperature: Dict With Surface Temperature\
+        \ Statistics (°C)\n        - Precipitation: Dict With Rainfall Accumulation And Units\n        - FarmingAdvice: List\
+        \ Of Actionable Recommendations For Farmers\n        - DataSource: 'CopernicusCDS' For Real Data Or 'Simulation' For\
+        \ Fallback\n        - Timestamp: ISO Format Timestamp Of Data Retrieval\n        \n    On Error Returns:\n       \
+        \ - Status: 'Error'\n        - Message: Error Description String\n        - Location: Original Location String"
+  EmailNotificationTool:
+    type: function
+    agents: [agent.CreateAgent.0, RootAgent.0]
+    params:
+      description: "Send HTML-Formatted Email Notification To Farmer With Agricultural Action Plan.\n\nDelivers Professional\
+        \ Email Communications Containing Risk Assessments, Action Plans,\nAnd Farming Recommendations Using Configured SMTP\
+        \ Providers. Supports Multiple\nFree And Commercial SMTP Services With Automatic HTML Formatting And Delivery Tracking.\n\
+        \nThe Tool Creates Multipart Emails With Both Plain Text And HTML Versions, Includes\nProfessional Branding, And Tracks\
+        \ Delivery Status For Observability. Used As the\nPrimary Communication Channel For Farmer Notifications.\n\nArgs:\n\
+        \    RecipientEmail: Recipient's Email Address (e.g., \"farmer@example.com\").\n                   Must Be Valid Email\
+        \ Format For Successful Delivery.\n    Subject: Email Subject Line String. Should Be Descriptive But Concise.\n  \
+        \  MessageContent: The Main Message Content (Action Plan, Recommendations, Etc.).\n                   Will Be Formatted\
+        \ With HTML Styling And AgriSenseGuardian Branding.\n    ToolContextInstance: ADK Tool Context For Session State Management\
+        \ And\n                       Delivery Tracking Integration.\n    \nReturns:\n    Dict: Structured Email Delivery\
+        \ Response With The Following Keys:\n        - Status: Delivery Status ('Success' Or 'Error')\n        - MessageId:\
+        \ Unique Message Identifier For Tracking\n        - Recipient: Email Address Used For Delivery\n        - Subject:\
+        \ Email Subject Line Used\n        - MessageLength: Character Count Of Original Message Content\n        - DeliveryStatus:\
+        \ Current Delivery Status ('Sent' On Success)\n        - DeliveryTimestamp: ISO Format Timestamp Of Send Attempt\n\
+        \        - Provider: SMTP Provider Used (Capitalized)\n        - Cost: Delivery Cost (0.00 For Free Tiers)\n     \
+        \   - Currency: Cost Currency ('USD')\n        - DataSource: 'SMTP' Identifier\n        \n    On Error Returns:\n\
+        \        - Status: 'Error'\n        - Message: Error Description String\n        - Recipient: Email Address That Failed\
+        \ Delivery"
+  GetSatelliteData:
+    type: function
+    agents: [AdkAgent.0, AdkAgent.1, RootAgent.1]
+    params:
+      description: "Retrieve Satellite-Derived Agricultural Data From NASA POWER API.\n\nFetches Real Satellite Measurements\
+        \ Including Solar Radiation, Temperature,\nPrecipitation, Humidity, And Wind Speed Data From NASA's Prediction Of\
+        \ Worldwide\nEnergy Resources (POWER) Database. This Free API Provides 40+ Years Of Global\nAgroclimatology Data Without\
+        \ Requiring API Key Registration.\n\nThe Tool Performs Geocoding Using OpenStreetMap Nominatim (Primary) With\nOpenWeatherMap\
+        \ As Fallback, Then Queries NASA POWER For Agricultural Parameters\nCritical For Crop Planning And Risk Assessment.\n\
+        \nArgs:\n    Location: Location Name Or Coordinates As String. Accepts:\n             - City/Region Names (e.g., \"\
+        Pune, India\", \"Punjab\")\n             - Coordinate Pairs (e.g., \"18.5204,73.8567\")\n             Indian Locations\
+        \ Are Automatically Appended With \", India\" For Better Geocoding.\n    DaysBack: Number Of Historical Days To Retrieve\
+        \ Data For (Default: 7 Days).\n             Maximum Recommended Is 365 Days For Performance.\n    \nReturns:\n   \
+        \ Dict: Structured Satellite Data Response With The Following Keys:\n        - Status: Operation Status ('Success'\
+        \ Or 'Error')\n        - Location: Original Location String Provided\n        - Coordinates: Dict With 'Lat' And 'Lon'\
+        \ Keys (Float Values)\n        - DataSource: 'NASA POWER (FREE)' Identifier\n        - Period: Date Range String In\
+        \ 'YYYYMMDD to YYYYMMDD' Format\n        - DaysAnalyzed: Number Of Days Data Was Retrieved For\n        - SolarRadiation:\
+        \ Dict With 'Average', 'Unit', And Raw 'Data'\n        - Precipitation: Dict With 'Total', 'Average', 'Unit', And\
+        \ Raw 'Data'\n        - Temperature: Dict With 'Average', 'Max', 'Min', And 'Unit'\n        - Humidity: Dict With\
+        \ 'Average' And 'Unit'\n        - WindSpeed: Dict With 'Average' And 'Unit'\n        - Timestamp: ISO Format Timestamp\
+        \ Of Data Retrieval\n        \n    On Error Returns:\n        - Status: 'Error'\n        - Message: Error Description\
+        \ String\n        - Location: Original Location String\n        - Note: Additional Error Context Or Suggestions"
+  GoogleSearchTool:
+    type: function
+    agents: [RootAgent.2]
+    params:
+      description: |-
+        Enhanced Agricultural Search Tool With Intelligent Routing.
+
+        Provides Web Search Capabilities With Automatic Provider Selection Based On
+        Query Content And Context. Includes Fallback Mechanisms And Query Optimization
+        Specifically Designed For Agricultural Information Retrieval.
+
+        Args:
+            query: Search Query String (E.G., "Punjab Agricultural Advisory Office")
+            num: Maximum Number Of Results To Return (Default: 5, Max: 10)
+            context: Optional Context Dictionary With Location, User Type, Etc.
+
+        Returns:
+            Dict: Structured Search Response With The Following Keys:
+                - Status: Operation Status ('Success' Or 'Error')
+                - Provider: Search Provider Used ('GoogleCSE' Or 'SerpAPI')
+                - Query: Original Search Query String
+                - Routing: Query Analysis And Routing Decision Information
+                - Results: List Of Result Dictionaries With:
+                    * title: Page Title String
+                    * link: Full URL String
+                    * snippet: Description/Snippet Text
+                    * displayLink: Display Domain String
+
+            On Error Returns:
+                - Status: 'Error'
+                - Message: Error Description String
+                - Routing: Query Analysis Information
+                - Results: Empty List
+  RunOrchestration:
+    type: function
+    agents: [AdkAgent.2]
+    params:
+      description: Tool To Run A2A Orchestration.
+  SoilTestTool:
+    type: function
+    agents: [RootAgent.1]
+    params:
+      description: |-
+        Retrieve Comprehensive Soil Analysis Data For Agricultural Decision Making Using Real Satellite Data.
+
+        This Tool Provides Detailed Soil And Climate Characteristics Using NASA POWER Satellite
+        Observations With 100% Real Data. No Estimates Or Default Values - All Parameters Are
+        Derived From Actual Satellite Measurements. Optimized For Indian Agricultural Context
+        With Regional Fallback Databases.
+
+        Key Features:
+        -------------
+        - Real-Time Satellite Soil Moisture Data (Surface And Root Zone)
+        - Temperature Extremes And Averages From Satellite Observations
+        - Precipitation Patterns And Humidity Measurements
+        - Water Holding Capacity Assessment
+        - Drainage Classification
+        - Climate-Based Soil Property Estimation
+        - Regional Soil Type Mapping For India (Fallback)
+
+        Data Sources:
+        -------------
+        - NASA POWER API (Primary): 100% Real Satellite Data - Global Coverage, No API Key Required
+        - Regional Soil Databases (Fallback): Indo-Gangetic Plain, Deccan Plateau, General India
+        - OpenStreetMap Nominatim: Location Geocoding Service
+
+        Parameters Retrieved:
+        --------------------
+        - GWETTOP: Surface Soil Wetness (0-5cm Depth) - Real Satellite Measurement
+        - GWETROOT: Root Zone Soil Wetness (0-100cm Depth) - Real Satellite Measurement
+        - T2M_MAX/MIN: Daily Temperature Extremes At 2 Meters - Real Observations
+        - PRECTOTCORR: Precipitation Corrected For Bias - Real Measurements
+        - RH2M: Relative Humidity At 2 Meters - Real Observations
+        - T2M: Average Temperature At 2 Meters - Real Satellite Data
+        - WS2M: Wind Speed At 2 Meters - Real Measurements
+
+        Args:
+            Location: Geographic Location As City Name, Full Address, Or Coordinates
+                     (Examples: "Pune, Maharashtra", "Prayagraj, India", "25.4358,81.8463")
+            ToolContextInstance: Google ADK Context For Tool Execution Management
+
+        Returns:
+            Structured Dictionary Containing:
+            - Complete Soil Profile Data With Real Satellite Measurements
+            - Agricultural Suitability Assessments Based On Climate Patterns
+            - Water Holding Capacity And Drainage Classifications
+            - Data Source Metadata And Confidence Indicators
+            - Geographic Coordinates And Location Validation
+            - Timestamp And Processing Information
+            - All Values Are 100% Real - No Estimates Unless NASA POWER Fails
+  WeatherTool:
+    type: function
+    agents: [AdkAgent.0, AdkAgent.1, RootAgent.1]
+    params:
+      description: "Retrieve Comprehensive Agricultural Weather Intelligence For Indian Farming.\n\nThis Tool Serves As The\
+        \ Primary Weather Data Provider For AgriSenseGuardian,\nLeveraging Multiple Free And Reliable APIs To Deliver Accurate,\
+        \ Localized\nWeather Forecasts Optimized For Agricultural Decision Making. All Data Is\nSourced From Authoritative\
+        \ Meteorological Services And Processed To Highlight\nFarming-Relevant Parameters And Risk Indicators.\n\nKey Features:\n\
+        -------------\n- Real-Time Temperature Forecasts (Min/Max/Average) For Crop Stress Assessment\n- Precipitation Predictions\
+        \ (Amount + Probability) For Irrigation Planning\n- Wind Speed Data For Optimal Pesticide Application Timing\n- Humidity\
+        \ Levels For Disease Risk Monitoring\n- Solar Radiation Measurements For Photosynthesis And Growth Modeling\n- Automated\
+        \ Agricultural Risk Analysis (Drought, Flood, Heat, Disease)\n\nData Sources:\n-------------\n- Open-Meteo API (Primary):\
+        \ Free, No API Key Required, Global Coverage\n- OpenWeatherMap API (Fallback): When Available, Enhanced Geocoding\n\
+        - OpenStreetMap Nominatim: Free Geocoding Service For Location Resolution\n\nArgs:\n    Location: Geographic Location\
+        \ As City Name, Full Address, Or Coordinates\n             (e.g., \"Pune, Maharashtra\" or \"18.5204,73.8567\")\n\
+        \    DaysAhead: Forecast Duration In Days (1-14 Day Range Supported)\n    ToolContextInstance: Google ADK Context\
+        \ For Tool Execution Management\n    \nReturns:\n    Structured Dictionary Containing:\n    - Complete Weather Forecast\
+        \ Data With Statistical Aggregations\n    - Agricultural Risk Assessments Based On Weather Conditions\n    - Data\
+        \ Source Metadata And Confidence Indicators\n    - Geographic Coordinates And Location Validation\n    - Timestamp\
+        \ And Processing Information"
+
+imports:
+  A2AAgentExecutor: a2a.server.executors.AgentExecutor
+  A2ACardResolver: a2a.client.A2ACardResolver
+  A2AClient: a2a.client.A2AClient
+  A2AStarletteApplication: a2a.server.apps.A2AStarletteApplication
+  Agent: google.adk.Agent
+  AgentBootstrap: Services.AgentBootstrap.AgentBootstrap
+  AgentCapabilities: a2a.types.AgentCapabilities
+  AgentCard: a2a.types.AgentCard
+  AgentExecutor: AgentExecutor.AgentExecutor
+  AgentSkill: a2a.types.AgentSkill
+  AgentTelemetry: Utils.AgentTelemetry
+  aiohttp: aiohttp
+  annotations: __future__.annotations
+  Any: typing.Any
+  ast: ast
+  asynccontextmanager: contextlib.asynccontextmanager
+  asyncio: asyncio
+  AsyncIterator: typing.AsyncIterator
+  Awaitable: typing.Awaitable
+  base64: base64
+  BaseModel: pydantic.BaseModel
+  BaseSettings: pydantic_settings.BaseSettings
+  BatchSpanProcessor: opentelemetry.sdk.trace.export.BatchSpanProcessor
+  BytesIO: io.BytesIO
+  Callable: typing.Callable
+  CallbackContext: google.adk.agents.callback_context.CallbackContext
+  cdsapi: cdsapi
+  ClientConfig: a2a.client.ClientConfig
+  ClientFactory: a2a.client.ClientFactory
+  CodeExecutionTool: Tools.CodeExecutionTool.CodeExecutionTool
+  CollectorRegistry: prometheus_client.CollectorRegistry
+  CONTENT_TYPE_LATEST: prometheus_client.CONTENT_TYPE_LATEST
+  contextmanager: contextlib.contextmanager
+  CopernicusTool: Tools.CopernicusTool.CopernicusTool
+  CORSMiddleware: fastapi.middleware.cors.CORSMiddleware
+  Counter: prometheus_client.Counter
+  dataclass: dataclasses.dataclass
+  datetime: datetime.datetime
+  DefaultRequestHandler: a2a.server.request_handlers.DefaultRequestHandler
+  Dict: typing.Dict
+  EmailNotificationTool: Tools.EmailNotificationTool.EmailNotificationTool
+  EmailStr: pydantic.EmailStr
+  FastAPI: fastapi.FastAPI
+  field: dataclasses.field
+  Field: pydantic.Field
+  field_validator: pydantic.field_validator
+  ForecastAgent: Agents.ForecastAgent
+  ForecastRootAgent: Agents.ForecastRootAgent
+  genai: google.generativeai
+  generate_latest: prometheus_client.generate_latest
+  get_settings: Config.Settings.get_settings
+  get_task_manager: Services.TaskManager.get_task_manager
+  GetLogger: Utils.Logger.SetupLogger
+  GetSatelliteData: Tools.SatelliteTool.GetSatelliteData
+  GlobalSessionManager: Utils.SessionManager.GlobalSessionManager
+  GoogleSearchTool: Tools.GoogleSearchTool.GoogleSearchTool
+  HealthService: Services.HealthService.HealthService
+  Histogram: prometheus_client.Histogram
+  HTMLResponse: fastapi.responses.HTMLResponse
+  HTTPException: fastapi.HTTPException
+  httpx: httpx
+  Image: PIL.Image
+  inc_error: Utils.Observability.inc_error
+  inc_tool: Utils.Observability.inc_tool
+  InMemoryArtifactService: google.adk.artifacts.InMemoryArtifactService
+  InMemoryMemoryService: google.adk.memory.in_memory_memory_service.InMemoryMemoryService
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  InMemoryTaskStore: a2a.server.tasks.InMemoryTaskStore
+  Jinja2Templates: fastapi.templating.Jinja2Templates
+  json: json
+  JSONResponse: fastapi.responses.JSONResponse
+  List: typing.List
+  logging: logging
+  lru_cache: functools.lru_cache
+  markdown: markdown
+  math: math
+  Message: a2a.types.Message
+  metrics_response: Utils.Observability.metrics_response
+  MIMEMultipart: email.mime.multipart.MIMEMultipart
+  MIMEText: email.mime.text.MIMEText
+  np: numpy
+  Optional: typing.Optional
+  OrchestratorAgent: Agents.OrchestratorAgent.OrchestratorAgent
+  os: os
+  OTLPSpanExporter: opentelemetry.exporter.otlp.proto.http.trace_exporter.OTLPSpanExporter
+  Path: pathlib.Path
+  PlannerAgent: Agents.PlannerAgent
+  PlannerRootAgent: Agents.PlannerRootAgent
+  re: re
+  ReadonlyContext: google.adk.agents.readonly_context.ReadonlyContext
+  record_agent_duration: Utils.Observability.record_agent_duration
+  Request: fastapi.Request
+  Resource: opentelemetry.sdk.resources.Resource
+  Response: fastapi.responses.Response
+  Runner: google.adk.runners.Runner
+  SatelliteFetchTool: Tools.SatelliteFetchTool.SatelliteFetchTool
+  Session: google.adk.sessions.Session
+  SettingsConfigDict: pydantic_settings.SettingsConfigDict
+  setup_tracing: Utils.Observability.setup_tracing
+  SetupLogger: Utils.SetupLogger
+  smtplib: smtplib
+  SoilTestTool: Tools.SoilTestTool.SoilTestTool
+  StaticFiles: fastapi.staticfiles.StaticFiles
+  sys: sys
+  Task: a2a.types.Task
+  TaskState: a2a.types.TaskState
+  TaskStatusUpdate: a2a.types.TaskStatusUpdate
+  tempfile: tempfile
+  TextPart: a2a.types.TextPart
+  time: time
+  timedelta: datetime.timedelta
+  ToolContext: google.adk.tools.tool_context.ToolContext
+  trace: opentelemetry.trace
+  traceback: traceback
+  TracerProvider: opentelemetry.sdk.trace.TracerProvider
+  Tuple: typing.Tuple
+  types: google.genai.types
+  use_span: Utils.Observability.use_span
+  uuid: uuid
+  uvicorn: uvicorn
+  VerifyAgent: Agents.VerifyAgent
+  VerifyRootAgent: Agents.VerifyRootAgent
+  WeatherTool: Tools.WeatherTool.WeatherTool
+  xr: xarray
+
+functions:
+  __init__:
+    type: sync
+    module: Agents.OrchestratorServer
+    args: [self, httpx_client]
+  _AnalyzeAgriculturalRisks:
+    type: sync
+    module: Tools.WeatherTool
+    args: [WeatherData]
+    params:
+      returns: Dict
+  _calc_base:
+    type: async
+    module: Agents.VerifyAgent
+  _clean_preserve_markdown:
+    type: sync
+    module: Agents.PlannerAgent
+    args: [txt]
+    params:
+      returns: str
+  _conflicting:
+    type: async
+    module: Agents.VerifyAgent
+  _contains_any:
+    type: sync
+    module: Tools.GoogleSearchTool
+    args: [self, text, keywords]
+    params:
+      returns: bool
+  _estimate_cost_from_action:
+    type: sync
+    module: Agents.PlannerAgent
+    args: [drivers, level]
+  _expected_outcome:
+    type: sync
+    module: Agents.PlannerAgent
+    args: [level, name]
+  _FallbackFromNASAPower:
+    type: async
+    module: Tools.CopernicusTool
+    args: [Location, DaysBack]
+    params:
+      returns: Dict
+  _FetchAndProcessERA5Land:
+    type: async
+    module: Tools.CopernicusTool
+    args: [ApiKey, Lat, Lon, DaysBack, Location]
+    params:
+      returns: Dict
+  _FetchOpenMeteoWeather:
+    type: async
+    module: Tools.WeatherTool
+    args: [Lat, Lon, Days]
+    params:
+      returns: Dict
+  _generate_dynamic_action_description:
+    type: async
+    module: Agents.PlannerAgent
+    args: [self, risk_name, level, drivers, location]
+    params:
+      returns: str
+  _generate_expected_outcome:
+    type: sync
+    module: Agents.PlannerAgent
+    args: [level, risk_name, drivers]
+    params:
+      returns: str
+  _GeocodeLocation:
+    type: async
+    module: Tools.WeatherTool
+    args: [Location]
+  _GetRegionalAdjustments:
+    type: sync
+    module: Agents.ForecastAgent
+    args: [self, location]
+    params:
+      returns: Dict
+  _humanize:
+    type: sync
+    module: Agents.PlannerAgent
+    args: [name]
+    params:
+      returns: str
+  _infer_resources_from_drivers:
+    type: sync
+    module: Agents.PlannerAgent
+    args: [drivers]
+  _new_id:
+    type: sync
+    module: Services.TaskManager
+    args: [self]
+    params:
+      returns: str
+  _prettify_risk_name:
+    type: sync
+    module: Agents.PlannerAgent
+    args: [risk_name]
+    params:
+      returns: str
+  _retrieve:
+    type: sync
+    module: Tools.CopernicusTool
+    args: [target]
+  _supporting:
+    type: async
+    module: Agents.VerifyAgent
+  _trim_list:
+    type: sync
+    module: Utils.SessionManager
+    args: [lst, keep]
+  _validate_ast:
+    type: sync
+    module: Tools.CodeExecutionTool
+    args: [node]
+    params:
+      returns: None
+  _wrap:
+    type: async
+    module: Services.TaskManager
+  AgentsStatus:
+    type: async
+    module: Main
+  AnalyzeQueryDynamically:
+    type: sync
+    module: Tools.GoogleSearchTool
+    args: [self, query]
+    params:
+      returns: Dict
+  AnalyzeQueryType:
+    type: sync
+    module: Tools.GoogleSearchTool
+    args: [self, query]
+    params:
+      returns: Dict
+  AnalyzeSoilSuitability:
+    type: sync
+    module: Tools.SoilTestTool
+    args: [SoilData]
+    params:
+      returns: Dict
+  BeforeModelCallback:
+    type: sync
+    module: Agents.OrchestratorAgent
+    args: [self, CallbackContextInstance, LlmRequest]
+  cancel:
+    type: async
+    module: Services.TaskManager
+    args: [self, task_id]
+    params:
+      returns: Dict
+  CancelTask:
+    type: async
+    module: Main
+    args: [task_id]
+  CloseSession:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, ConsolidateMemories]
+  CodeExecutionTool:
+    type: async
+    module: Tools.CodeExecutionTool
+    args: [Expression, ToolContextInstance]
+    params:
+      returns: Dict
+  CompactContext:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, max_tokens]
+    params:
+      returns: Dict
+  ComputeRiskFromSources:
+    type: sync
+    module: Agents.ForecastAgent
+    args: [self, weather, satellite, copernicus, soil, location]
+    params:
+      returns: Dict
+  CopernicusTool:
+    type: async
+    module: Tools.CopernicusTool
+    args: [Location, DaysBack, ToolContextInstance]
+    params:
+      returns: Dict
+  CreateAgent:
+    type: sync
+    module: Agents.VerifyAgent
+    args: [self]
+    params:
+      returns: Agent
+  CreateForecastAgent:
+    type: sync
+    module: Agents.ForecastAgentServer
+    params:
+      returns: Agent
+  CreateOrchestratorADKAgent:
+    type: sync
+    module: Agents.OrchestratorServer
+    args: [Orchestrator]
+    params:
+      returns: Agent
+  CreateSession:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, FarmerProfile]
+    params:
+      returns: Session
+  CreateVerifyAgent:
+    type: sync
+    module: Agents.VerifyAgentServer
+    params:
+      returns: Agent
+  EmailNotificationTool:
+    type: async
+    module: Tools.EmailNotificationTool
+    args: [RecipientEmail, Subject, MessageContent, ToolContextInstance]
+    params:
+      returns: Dict
+  est_tokens:
+    type: sync
+    module: Utils.SessionManager
+    args: [obj]
+    params:
+      returns: int
+  execute:
+    type: async
+    module: Agents.AgentExecutor
+    args: [self, task]
+    params:
+      returns: AsyncIterator
+  ExecuteWorkflow:
+    type: async
+    module: Agents.OrchestratorServer
+    args: [self, UserQuery]
+    params:
+      returns: str
+  ExtractCleanLocation:
+    type: async
+    module: Agents.ForecastAgent
+    args: [self, location]
+    params:
+      returns: str
+  FetchCopernicusSoilMoisture:
+    type: async
+    module: Tools.SoilTestTool
+    args: [Lat, Lon]
+    params:
+      returns: Dict
+  FetchFAOSoilData:
+    type: async
+    module: Tools.SoilTestTool
+    args: [Lat, Lon]
+    params:
+      returns: Dict
+  FetchNASAPowerSoilData:
+    type: async
+    module: Tools.SoilTestTool
+    args: [Lat, Lon]
+    params:
+      returns: Dict
+  FetchUSGSSoilData:
+    type: async
+    module: Tools.SoilTestTool
+    args: [Lat, Lon]
+    params:
+      returns: Dict
+  forecast:
+    type: sync
+    module: Config.Settings
+    args: [self]
+    params:
+      returns: int
+  Forecast:
+    type: async
+    module: Main
+    args: [ForecastReq]
+  GenerateForecast:
+    type: async
+    module: Agents.ForecastAgent
+    args: [self, Location, DaysAhead, UserQuery, ImageryType, SessionState]
+    params:
+      returns: Dict
+  GeneratePlan:
+    type: async
+    module: Agents.PlannerAgent
+    args: [self, ForecastData, VerificationData, Location, FarmerEmail, FarmerPhone, SessionState]
+    params:
+      returns: Dict
+  GeocodeLocation:
+    type: async
+    module: Tools.SoilTestTool
+    args: [Location]
+  get_settings:
+    type: sync
+    module: Config.Settings
+    params:
+      returns: Settings
+  get_task_manager:
+    type: sync
+    module: Services.TaskManager
+    params:
+      returns: TaskManager
+  GetAvailableProviders:
+    type: sync
+    module: Tools.GoogleSearchTool
+    args: [self]
+    params:
+      returns: List[str]
+  GetConversationContext:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId]
+    params:
+      returns: Dict
+  GetInstruction:
+    type: sync
+    module: Agents.VerifyAgent
+    args: [self, Context]
+    params:
+      returns: str
+  GetSatelliteData:
+    type: async
+    module: Tools.SatelliteTool
+    args: [Location, DaysBack]
+    params:
+      returns: Dict
+  GetSessionSummary:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId]
+    params:
+      returns: str
+  GoogleSearchTool:
+    type: async
+    module: Tools.GoogleSearchTool
+    args: [query, num, context]
+    params:
+      returns: Dict
+  Health:
+    type: async
+    module: Main
+  inc_error:
+    type: sync
+    module: Utils.Observability
+    args: [agent_name]
+  inc_tool:
+    type: sync
+    module: Utils.Observability
+    args: [tool_name]
+  Index:
+    type: async
+    module: Main
+    args: [Request]
+  InitializeAgents:
+    type: async
+    module: Agents.OrchestratorServer
+    args: [self]
+  InternalErrorHandler:
+    type: async
+    module: Main
+    args: [Request, Exc]
+  Lifespan:
+    type: async
+    module: Main
+    args: [App]
+  Main:
+    type: async
+    module: Agents.OrchestratorServer
+  Metrics:
+    type: async
+    module: Main
+  metrics_response:
+    type: sync
+    module: Utils.Observability
+  NotFoundHandler:
+    type: async
+    module: Main
+    args: [Request, Exc]
+  orchestrator:
+    type: sync
+    module: Config.Settings
+    args: [self]
+    params:
+      returns: int
+  pause:
+    type: async
+    module: Services.TaskManager
+    args: [self, task_id]
+    params:
+      returns: Dict
+  PauseTask:
+    type: async
+    module: Main
+    args: [task_id]
+  Readiness:
+    type: async
+    module: Main
+  RecallMemories:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, Query, TopK]
+    params:
+      returns: List[Dict]
+  record_agent_duration:
+    type: sync
+    module: Utils.Observability
+    args: [agent_name]
+  record_agent_duration_ex:
+    type: sync
+    module: Utils.Observability
+    args: [agent_name, location, iteration]
+  RestartAgents:
+    type: async
+    module: Main
+  resume:
+    type: async
+    module: Services.TaskManager
+    args: [self, task_id]
+    params:
+      returns: Dict
+  ResumeTask:
+    type: async
+    module: Main
+    args: [task_id]
+  route_search:
+    type: async
+    module: Tools.GoogleSearchTool
+    args: [self, query, context]
+    params:
+      returns: Dict
+  runner:
+    type: async
+    module: Main
+    args: [task_id]
+  RunOrchestration:
+    type: async
+    module: Agents.OrchestratorServer
+    args: [UserQuery]
+    params:
+      returns: str
+  safe_mean:
+    type: sync
+    module: Tools.CopernicusTool
+    args: [var, factor]
+  safe_min_max:
+    type: sync
+    module: Tools.CopernicusTool
+    args: [var, factor]
+  SatelliteFetchTool:
+    type: async
+    module: Tools.SatelliteFetchTool
+    args: [Location, ImageryType, ToolContextInstance]
+    params:
+      returns: Dict
+  SearchCse:
+    type: async
+    module: Tools.GoogleSearchTool
+    args: [query, api_key, cse_id, num]
+    params:
+      returns: List[Dict]
+  SearchSerpapi:
+    type: async
+    module: Tools.GoogleSearchTool
+    args: [query, api_key, num]
+    params:
+      returns: List[Dict]
+  setup_tracing:
+    type: sync
+    module: Utils.Observability
+    args: [service_name]
+  SoilTestTool:
+    type: async
+    module: Tools.SoilTestTool
+    args: [Location, ToolContextInstance]
+    params:
+      returns: Dict
+  start:
+    type: async
+    module: Services.TaskManager
+    args: [self, runner]
+    params:
+      returns: str
+  StartTask:
+    type: async
+    module: Main
+    args: [req]
+  status:
+    type: sync
+    module: Services.TaskManager
+    args: [self, task_id]
+    params:
+      returns: Dict
+  StoreFarmerKnowledge:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, Knowledge]
+  StoreRiskHistory:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, RiskAssessment, ActualOutcome]
+  StoreToLongTermMemory:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, MemoryContent, MemoryType]
+    params:
+      returns: None
+  TaskStatus:
+    type: async
+    module: Main
+    args: [task_id]
+  UpdateSessionState:
+    type: async
+    module: Utils.SessionManager
+    args: [self, SessionId, UpdateData]
+    params:
+      returns: Session
+  use_span:
+    type: sync
+    module: Utils.Observability
+    args: [name]
+  validate_email_not_empty:
+    type: sync
+    module: Main
+    args: [cls, v]
+  verify:
+    type: sync
+    module: Config.Settings
+    args: [self]
+    params:
+      returns: int
+  VerifyForecast:
+    type: async
+    module: Agents.VerifyAgent
+    args: [self, ForecastData, Location, SessionState]
+    params:
+      returns: Dict
+  wait_if_paused:
+    type: async
+    module: Services.TaskManager
+    args: [self, task_id]
+  WeatherTool:
+    type: async
+    module: Tools.WeatherTool
+    args: [Location, DaysAhead, ToolContextInstance]
+    params:
+      returns: Dict
+
+variables:
+  COPERNICUS_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.CopernicusTool]
+  GOOGLE_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Agents.PlannerAgent, Tools.GoogleSearchTool]
+  GOOGLE_SEARCH_ENGINE_ID:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.GoogleSearchTool]
+  OPENWEATHER_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.SatelliteTool, Tools.SatelliteFetchTool, Tools.WeatherTool, Tools.SoilTestTool]
+  SENDER_EMAIL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.EmailNotificationTool]
+  SENDER_NAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.EmailNotificationTool]
+  SENTINEL_CLIENT_ID:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.SatelliteFetchTool]
+  SENTINEL_CLIENT_SECRET:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.SatelliteFetchTool]
+  SERPAPI_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.GoogleSearchTool]
+  SMTP_HOST:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.EmailNotificationTool]
+  SMTP_PASSWORD:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.EmailNotificationTool]
+  SMTP_PORT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.EmailNotificationTool]
+  SMTP_PROVIDER:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.EmailNotificationTool]
+  SMTP_USER:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [Tools.EmailNotificationTool]
+  TokenUrl:
+    type: env
+    params:
+      caller: [SatelliteFetchTool]
+
+files:
+  "..":
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [os.path.dirname(), ".."]
+  .env:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [os.path.dirname(), "..", .env]
+  CurrentDir:
+    type: literal
+    actions: [read]
+    params:
+      caller: [Path(os.path.abspath(os.path.dirname(__file__)))]
+
+networks:
+  api.openweathermap.org:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [http]
+    ports: ["80"]
+    params:
+      caller: [GetSatelliteData, _GeocodeLocation, GeocodeLocation]
+  api.openweathermap.org.1:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [http]
+    ports: ["80"]
+    params:
+      pattern: http://api.openweathermap.org/geo/1.0/direct?q={search}&limit=1&appid={key}
+      caller: [_GeocodeLocation]
+  HtmlContent:
+    type: api
+    actions: [GET]
+    protocols: [https]
+    params:
+      caller: [EmailNotificationTool]
+      dynamic: "True"
+      variable: HtmlContent
+  localhost:
+    type: api
+    actions: [GET]
+    urls: [/]
+    protocols: [http]
+    ports: ["9002", "9001", "9000"]
+    params:
+      caller: [Main]
+      links: [url]
+  power.larc.nasa.gov:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [https]
+    ports: ["443"]
+    params:
+      caller: [GetSatelliteData]
+  power.larc.nasa.gov.1:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [https]
+    ports: ["443"]
+    params:
+      caller: [FetchNASAPowerSoilData]
+  RootAgent:
+    type: api
+    actions: [connect]
+    protocols: [smtp]
+    ports: ["587", "465"]
+    params:
+      caller: [EmailNotificationTool]
